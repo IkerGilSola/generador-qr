@@ -1,6 +1,7 @@
 # Generador de QR
 
 Crea códigos QR personalizados y descárgalos en PNG, directamente en el navegador.
+👉 Úsalo aquí: ikergilsola.github.io/generador-qr/
 
 ## Qué puedes hacer
 
