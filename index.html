@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador de QR</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directa y alegre, una herramienta de imprenta rápida.
+   IDEA: una pegatina de QR recién impresa sobre la mesa de trabajo.
+   PICTURE: el propio QR en vivo, grande, en una tarjeta con sombra de pegatina.
+   COLOUR and TYPE: blanco y tinta con un solo acento naranja eléctrico; Sora para títulos, Inter para controles.
+   LAYOUT: título arriba; controles a la izquierda y la vista previa fija a la derecha; en móvil, la vista previa primero. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--panel:light-dark(#f4f4f6,#1a1b1f);--ink:light-dark(#141416,#f1f1f3);--mut:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#e2e2e7,#2c2d33);--acc:#ff4d2e;--acc2:light-dark(#fff0ec,#3a1a13);--warn:light-dark(#8a5a00,#f5c26b);--warnbg:light-dark(#fff6e0,#33270f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1180px;margin:0 auto}
+h1{font:800 clamp(34px,5vw,52px)/1.04 Sora,sans-serif;margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+h2{font:600 18px/1.3 Sora,sans-serif;margin:0 0 14px}
+.lead{color:var(--mut);margin:0;max-width:56ch;font-size:17px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(20px,4vw,48px);align-items:start;padding-top:0}
+.sec{background:var(--panel);border-radius:18px;padding:20px;margin-bottom:16px}
+.sec>h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;margin-right:10px;vertical-align:1px}
+label.f{display:grid;gap:6px;margin-top:12px;font-weight:600;font-size:15px}
+label.f:first-child{margin-top:0}
+input[type=text],input[type=email],input[type=tel],input[type=password],textarea,select{font:16px Inter,sans-serif;width:100%;min-height:46px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.tabs,.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:42px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg label{cursor:pointer}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
+.seg input:checked+span{border-color:var(--acc);background:var(--acc2);font-weight:600}
+.seg svg{width:20px;height:20px}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:12px}
+.color{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+input[type=color]{width:46px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--bg);cursor:pointer}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);cursor:pointer;padding:0;transition:transform .15s}
+.sw button:hover{transform:translateY(-2px) rotate(-4deg)}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.drop{display:flex;align-items:center;gap:14px;padding:14px;border:2px dashed var(--line);border-radius:14px;background:var(--bg);cursor:pointer}
+.drop img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--panel)}
+.drop b{display:block}.drop small{color:var(--mut)}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.preview{position:sticky;top:20px}
+.card{background:var(--panel);border-radius:22px;padding:22px}
+.sticker{border-radius:16px;background:repeating-conic-gradient(light-dark(#e9e9ee,#25262b) 0 25%,transparent 0 50%) 0 0/20px 20px;box-shadow:0 18px 40px -18px #0006;overflow:hidden;transform:rotate(-1.2deg);transition:transform .3s}
+.sticker:hover{transform:rotate(0)}
+#pv{display:block;width:100%;height:auto;aspect-ratio:1}
+.err{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;border:0;background:var(--acc);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px var(--acc)}
+.btn.sec2{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:44px;font-size:15px;padding:0 14px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:18px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .3s cubic-bezier(.2,1.4,.4,1);z-index:9;max-width:calc(100vw - 32px)}
+.toast.on{transform:translate(-50%,0)}
+footer{color:var(--mut);font-size:14px;text-align:center;padding-bottom:32px}
+@media(max-width:860px){.app{grid-template-columns:1fr}.preview{position:static;order:-1;max-width:460px;width:100%;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="band">
+<h1>Generador de QR</h1>
+<p class="lead">Crea un código QR con tus colores, tu estilo y tu logo en el centro, y descárgalo en PNG. Todo se genera en tu navegador: no se sube nada a ningún sitio.</p>
+</header>
+<div class="band app">
+<div>
+<section class="sec">
+<h2><span>1</span>Contenido</h2>
+<div class="tabs" role="tablist">
+<button role="tab" data-t="url" aria-selected="true">Enlace o texto</button>
+<button role="tab" data-t="wifi" aria-selected="false">WiFi</button>
+<button role="tab" data-t="wa" aria-selected="false">WhatsApp</button>
+<button role="tab" data-t="mail" aria-selected="false">Email</button>
+</div>
+<div data-p="url"><label class="f">Enlace o texto<textarea id="url">https://github.com</textarea></label></div>
+<div data-p="wifi" hidden>
+<label class="f">Nombre de la red (SSID)<input type="text" id="ssid" placeholder="MiWiFi_5G"></label>
+<label class="f">Contraseña<input type="text" id="wpass" placeholder="contraseña"></label>
+<label class="f">Seguridad<select id="wenc"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">Sin contraseña</option></select></label>
+<label class="check"><input type="checkbox" id="whid">Red oculta</label>
+<p class="hint">Al escanearlo, el móvil se conecta a la red sin tener que escribir la contraseña.</p>
+</div>
+<div data-p="wa" hidden>
+<label class="f">Número con prefijo de país<input type="tel" id="wanum" placeholder="34600123456"></label>
+<label class="f">Mensaje (opcional)<textarea id="wamsg" placeholder="¡Hola! Te escribo por…"></textarea></label>
+</div>
+<div data-p="mail" hidden>
+<label class="f">Para<input type="email" id="mto" placeholder="nombre@correo.com"></label>
+<label class="f">Asunto<input type="text" id="msub"></label>
+<label class="f">Mensaje<textarea id="mbody"></textarea></label>
+</div>
+</section>
+<section class="sec">
+<h2><span>2</span>Colores</h2>
+<div class="sw" id="sw"></div>
+<div class="row">
+<label class="color"><input type="color" id="fg" value="#141416">Color del QR</label>
+<label class="color"><input type="color" id="bg" value="#ffffff">Fondo</label>
+</div>
+<div class="row">
+<label class="check"><input type="checkbox" id="grad">Degradado</label>
+<label class="color" id="fg2w" hidden><input type="color" id="fg2" value="#ff4d2e">Segundo color</label>
+</div>
+<div class="row">
+<label class="check"><input type="checkbox" id="eyeOwn">Esquinas de otro color</label>
+<label class="color" id="eyew" hidden><input type="color" id="eye" value="#ff4d2e">Esquinas</label>
+<label class="check"><input type="checkbox" id="transp">Fondo transparente</label>
+</div>
+</section>
+<section class="sec">
+<h2><span>3</span>Estilo</h2>
+<p class="hint" style="margin:0 0 8px">Puntos</p>
+<div class="seg" id="dots">
+<label><input type="radio" name="dots" value="square" checked><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6"/><rect x="3" y="11" width="6" height="6"/></svg>Cuadrados</span></label>
+<label><input type="radio" name="dots" value="round"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="11" y="3" width="6" height="6" rx="2"/><rect x="3" y="11" width="6" height="6" rx="2"/></svg>Redondeados</span></label>
+<label><input type="radio" name="dots" value="dot"><span><svg viewBox="0 0 20 20"><circle cx="6" cy="6" r="3"/><circle cx="14" cy="6" r="3"/><circle cx="6" cy="14" r="3"/></svg>Puntos</span></label>
+</div>
+<p class="hint" style="margin:0 0 8px">Esquinas</p>
+<div class="seg" id="eyes">
+<label><input type="radio" name="eyes" value="square" checked><span><svg viewBox="0 0 20 20"><path d="M2 2h16v16H2zM5 5v10h10V5z" fill-rule="evenodd"/><rect x="7" y="7" width="6" height="6"/></svg>Cuadradas</span></label>
+<label><input type="radio" name="eyes" value="round"><span><svg viewBox="0 0 20 20"><path d="M7 2h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z" fill-rule="evenodd"/><rect x="7" y="7" width="6" height="6" rx="1.5"/></svg>Redondeadas</span></label>
+<label><input type="radio" name="eyes" value="circle"><span><svg viewBox="0 0 20 20"><path d="M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill-rule="evenodd"/><circle cx="10" cy="10" r="3"/></svg>Circulares</span></label>
+</div>
+<label class="check"><input type="checkbox" id="margin" checked>Margen blanco alrededor (recomendado para que se lea bien)</label>
+</section>
+<section class="sec">
+<h2><span>4</span>Logo en el centro</h2>
+<label class="drop" for="logo"><img id="lthumb" alt="" hidden><div><b id="lname">Elegir imagen</b><small>PNG, JPG o SVG. Mejor si es cuadrada.</small></div></label>
+<input type="file" id="logo" accept="image/*" hidden>
+<div id="lopts" hidden>
+<label class="f">Tamaño del logo: <output id="lsv">22 %</output><input type="range" id="lsize" min="12" max="30" value="22"></label>
+<div class="row"><label class="check"><input type="checkbox" id="lbg" checked>Recuadro detrás del logo</label><button class="btn sec2 sm" id="lrm" type="button">Quitar logo</button></div>
+<p class="hint">Con logo, el QR usa la corrección de errores más alta para que siga leyéndose aunque el logo tape una parte.</p>
+</div>
+</section>
+</div>
+<aside class="preview">
+<div class="card">
+<div class="sticker"><canvas id="pv" width="720" height="720" aria-label="Vista previa del código QR" role="img"></canvas></div>
+<p class="err" id="err" hidden></p>
+<div class="meta"><span id="info"></span></div>
+<label class="f" style="margin-top:14px">Tamaño de descarga<select id="size"><option value="512">512 × 512 px (redes, web)</option><option value="1024" selected>1024 × 1024 px (recomendado)</option><option value="2048">2048 × 2048 px (para imprimir)</option></select></label>
+<div class="actions"><button class="btn" id="dl" type="button">Descargar PNG</button><button class="btn sec2" id="cp" type="button">Copiar</button></div>
+</div>
+</aside>
+</div>
+<footer>Todo se genera en tu navegador. Antes de imprimirlo, escanéalo con el móvil para comprobar que funciona.</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/2.0.4/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PAL=[['#141416','#ffffff'],['#1d3557','#f1faee'],['#5b21b6','#ffffff'],['#0b6e4f','#f7fbf5'],['#d62828','#ffffff'],['#ff4d2e','#141416'],['#0f62fe','#eef4ff'],['#ffffff','#141416']];
+let type='url',logo=null,mat=null,ec='M';
+const v=id=>$('#'+id).value,c=id=>$('#'+id).checked;
+
+$('#sw').innerHTML=PAL.map(([f,b],i)=>`<button type="button" data-i="${i}" aria-label="Paleta ${i+1}" style="background:linear-gradient(135deg,${f} 50%,${b} 50%)"></button>`).join('');
+$('#sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [f,g]=PAL[b.dataset.i];$('#fg').value=f;$('#bg').value=g;$('#transp').checked=false;update()});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{type=b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==type);update()}));
+
+const wesc=s=>s.replace(/([\\;,:"])/g,'\\$1');
+function content(){
+  if(type==='url')return v('url').trim();
+  if(type==='wifi'){if(!v('ssid'))return '';const enc=v('wenc');return `WIFI:T:${enc};S:${wesc(v('ssid'))};${enc==='nopass'?'':'P:'+wesc(v('wpass'))+';'}${c('whid')?'H:true;':''};`}
+  if(type==='wa'){const n=v('wanum').replace(/\D/g,'');if(!n)return '';return `https://wa.me/${n}`+(v('wamsg').trim()?'?text='+encodeURIComponent(v('wamsg').trim()):'')}
+  const to=v('mto').trim();if(!to)return '';const q=[];if(v('msub'))q.push('subject='+encodeURIComponent(v('msub')));if(v('mbody'))q.push('body='+encodeURIComponent(v('mbody')));
+  return 'mailto:'+to+(q.length?'?'+q.join('&'):'');
+}
+
+qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+function build(txt){ec=logo?'H':'M';const q=qrcode(0,ec);q.addData(txt,'Byte');q.make();const n=q.getModuleCount();
+  return Array.from({length:n},(_,r)=>Array.from({length:n},(_,k)=>q.isDark(r,k)))}
+
+function rr(x,X,Y,w,h,r){x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function shape(x,X,Y,w,s){if(s==='square')x.rect(X,Y,w,w);else if(s==='round')rr(x,X,Y,w,w,w*.3);else{x.moveTo(X+w,Y+w/2);x.arc(X+w/2,Y+w/2,w/2,0,Math.PI*2)}}
+function opts(){return{fg:v('fg'),fg2:v('fg2'),grad:c('grad'),bg:v('bg'),transp:c('transp'),eye:v('eye'),eyeOwn:c('eyeOwn'),
+  dots:document.querySelector('[name=dots]:checked').value,eyes:document.querySelector('[name=eyes]:checked').value,margin:c('margin'),ls:+v('lsize'),lbg:c('lbg')}}
+
+function draw(cv,S,o){
+  const x=cv.getContext('2d'),N=mat.length,q=o.margin?4:1,k=S/(N+2*q);
+  x.clearRect(0,0,S,S);
+  if(!o.transp){x.fillStyle=o.bg;x.fillRect(0,0,S,S)}
+  let fill=o.fg;if(o.grad){const g=x.createLinearGradient(q*k,q*k,S-q*k,S-q*k);g.addColorStop(0,o.fg);g.addColorStop(1,o.fg2);fill=g}
+  let lb=null;if(logo){const L=N*o.ls/100,pad=o.lbg?.6:0,a=(N-L)/2-pad;lb=[a,a+L+2*pad]}
+  const finder=(r,cc)=>(r<7&&cc<7)||(r<7&&cc>=N-7)||(r>=N-7&&cc<7);
+  x.fillStyle=fill;x.beginPath();
+  for(let r=0;r<N;r++)for(let cc=0;cc<N;cc++){
+    if(!mat[r][cc]||finder(r,cc))continue;
+    if(lb&&r+1>lb[0]&&r<lb[1]&&cc+1>lb[0]&&cc<lb[1])continue;
+    const X=(cc+q)*k,Y=(r+q)*k;
+    if(o.dots==='square')x.rect(X,Y,k+.6,k+.6);
+    else if(o.dots==='round')rr(x,X+k*.06,Y+k*.06,k*.88,k*.88,k*.3);
+    else{x.moveTo(X+k*.95,Y+k/2);x.arc(X+k/2,Y+k/2,k*.45,0,Math.PI*2)}}
+  x.fill();
+  x.fillStyle=o.eyeOwn?o.eye:fill;
+  for(const [r,cc] of [[0,0],[0,N-7],[N-7,0]]){const X=(cc+q)*k,Y=(r+q)*k;
+    x.beginPath();shape(x,X,Y,7*k,o.eyes);shape(x,X+k,Y+k,5*k,o.eyes);x.fill('evenodd');
+    x.beginPath();shape(x,X+2*k,Y+2*k,3*k,o.eyes);x.fill()}
+  if(logo){const L=N*k*o.ls/100,cx=S/2;
+    if(o.lbg){const p=k*.6;x.fillStyle=o.transp?'#ffffff':o.bg;x.beginPath();rr(x,cx-L/2-p,cx-L/2-p,L+2*p,L+2*p,k*1.2);x.fill()}
+    const s=Math.min(L/logo.width,L/logo.height),w=logo.width*s,h=logo.height*s;
+    x.imageSmoothingQuality='high';x.drawImage(logo,cx-w/2,cx-h/2,w,h)}
+}
+
+const lum=h=>{const n=parseInt(h.slice(1),16),f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
+let raf=0;function update(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+function render(){
+  $('#fg2w').hidden=!c('grad');$('#eyew').hidden=!c('eyeOwn');
+  const txt=content(),o=opts(),err=$('#err'),warn=[];
+  if(!txt){mat=null;const x=$('#pv').getContext('2d');x.clearRect(0,0,720,720);err.textContent='Rellena el contenido para generar el QR.';err.hidden=false;$('#info').textContent='';toggle(false);return}
+  try{mat=build(txt)}catch(e){mat=null;err.textContent='Hay demasiado texto para un QR. Acórtalo o usa un enlace.';err.hidden=false;toggle(false);return}
+  draw($('#pv'),720,o);toggle(true);
+  if(!o.transp){const a=lum(o.fg),b=lum(o.bg),cr=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    if(cr<3)warn.push('Hay poco contraste entre el QR y el fondo: puede que el móvil no lo lea.');
+    else if(a>b)warn.push('El QR es más claro que el fondo. Muchos lectores no leen los QR invertidos.');}
+  if(o.transp)warn.push('Con fondo transparente, ponlo sobre un fondo claro para que se pueda escanear.');
+  if(logo&&o.ls>26)warn.push('El logo es bastante grande: comprueba con el móvil que el QR se sigue leyendo.');
+  err.textContent=warn.join(' ');err.hidden=!warn.length;
+  $('#info').textContent=`${mat.length} × ${mat.length} módulos · corrección de errores ${ec==='H'?'alta (30 %)':'media (15 %)'}`;
+  save();
+}
+function toggle(on){$('#dl').disabled=$('#cp').disabled=!on;$('#dl').style.opacity=$('#cp').style.opacity=on?1:.5}
+
+document.querySelectorAll('input,textarea,select').forEach(el=>{if(el.id!=='logo'&&el.id!=='size')el.addEventListener('input',update)});
+$('#lsize').addEventListener('input',()=>$('#lsv').textContent=v('lsize')+' %');
+
+$('#logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{logo=im;$('#lthumb').src=r.result;$('#lthumb').hidden=false;$('#lname').textContent=f.name;$('#lopts').hidden=false;update()};im.onerror=()=>toast('No se pudo abrir esa imagen');im.src=r.result};
+  r.readAsDataURL(f);e.target.value=''});
+$('#lrm').addEventListener('click',()=>{logo=null;$('#lthumb').hidden=true;$('#lname').textContent='Elegir imagen';$('#lopts').hidden=true;update()});
+
+function exportBlob(){return new Promise(res=>{const S=+v('size'),cv=document.createElement('canvas');cv.width=cv.height=S;draw(cv,S,opts());cv.toBlob(res,'image/png')})}
+$('#dl').addEventListener('click',async()=>{if(!mat)return;const b=await exportBlob(),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=`qr-${type}-${v('size')}px.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('QR descargado')});
+$('#cp').addEventListener('click',async()=>{if(!mat)return;try{const b=await exportBlob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Imagen copiada: pégala donde quieras')}catch(e){toast('Tu navegador no deja copiar imágenes. Usa Descargar.')}});
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+const KEY='generador-qr';
+function save(){try{const o=opts();localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){for(const k of ['fg','fg2','bg','eye'])if(/^#[0-9a-f]{6}$/i.test(o[k]||''))$('#'+k).value=o[k];
+  for(const [k,id] of [['grad','grad'],['transp','transp'],['eyeOwn','eyeOwn'],['margin','margin'],['lbg','lbg']])if(typeof o[k]==='boolean')$('#'+id).checked=o[k];
+  for(const n of ['dots','eyes']){const r=document.querySelector(`[name=${n}][value="${o[n]}"]`);if(r)r.checked=true}}}catch(e){}
+render();
+}
+</script>
+</body></html>
